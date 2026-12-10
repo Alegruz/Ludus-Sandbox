@@ -130,6 +130,14 @@ TextSelection GetSelection(NSString* value, NSRange selection) noexcept
     }
 }
 
+- (void)insertNewline:(id)sender
+{
+    // The modal routes ordinary Return explicitly. An input method can consume
+    // Return and send its candidate through insertText. Keep the single-line
+    // field intact if AppKit instead dispatches its fallback newline command.
+    (void)sender;
+}
+
 - (void)didChangeText
 {
     [super didChangeText];

@@ -79,7 +79,6 @@ target_link_libraries(LudusSandbox PRIVATE
     Ludus::Ui
 )
 if(LUDUS_SANDBOX_HAS_U2)
-    target_link_libraries(LudusSandbox PRIVATE ludus_sandbox_modal)
     target_compile_definitions(LudusSandbox PRIVATE LUDUS_SANDBOX_WITH_U2_SDK)
 endif()
 target_compile_options(LudusSandbox PRIVATE -Wall -Wextra -Wpedantic -Werror -fno-exceptions)
@@ -111,10 +110,14 @@ else()
     target_sources(LudusSandbox PRIVATE src/main_native.cpp)
     if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND LUDUS_SANDBOX_HAS_U2)
         enable_language(OBJCXX)
-        target_sources(LudusSandbox PRIVATE src/ui/cocoa_modal_hud.mm)
-        set_target_properties(LudusSandbox PROPERTIES OBJCXX_STANDARD 23 OBJCXX_STANDARD_REQUIRED ON OBJCXX_EXTENSIONS OFF)
-        target_compile_options(LudusSandbox PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc;-fno-objc-exceptions>)
-        target_link_libraries(LudusSandbox PRIVATE "-framework AppKit" "-framework GameController")
+        add_library(ludus_sandbox_cocoa_modal STATIC src/ui/cocoa_modal_hud.mm)
+        set_target_properties(ludus_sandbox_cocoa_modal PROPERTIES OBJCXX_STANDARD 23
+            OBJCXX_STANDARD_REQUIRED ON OBJCXX_EXTENSIONS OFF)
+        target_compile_options(ludus_sandbox_cocoa_modal PRIVATE
+            -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fobjc-arc -fno-objc-exceptions)
+        target_link_libraries(ludus_sandbox_cocoa_modal PUBLIC ludus_sandbox_modal
+            PRIVATE "-framework AppKit" "-framework GameController")
+        target_link_libraries(LudusSandbox PRIVATE ludus_sandbox_cocoa_modal)
     endif()
 endif()
 
@@ -150,6 +153,16 @@ if(LUDUS_SANDBOX_BUILD_TESTS AND NOT EMSCRIPTEN)
         target_link_libraries(ludus_sandbox_modal_tests PRIVATE ludus_sandbox_modal)
         target_compile_options(ludus_sandbox_modal_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -fno-exceptions)
         add_test(NAME ludus_sandbox_modal_tests COMMAND ludus_sandbox_modal_tests)
+    endif()
+    if(TARGET ludus_sandbox_cocoa_modal)
+        add_executable(ludus_sandbox_cocoa_modal_tests tests/cocoa_modal_tests.mm)
+        set_target_properties(ludus_sandbox_cocoa_modal_tests PROPERTIES OBJCXX_STANDARD 23
+            OBJCXX_STANDARD_REQUIRED ON OBJCXX_EXTENSIONS OFF)
+        target_compile_options(ludus_sandbox_cocoa_modal_tests PRIVATE
+            -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fobjc-arc -fno-objc-exceptions)
+        target_link_libraries(ludus_sandbox_cocoa_modal_tests PRIVATE ludus_sandbox_cocoa_modal "-framework AppKit")
+        add_test(NAME ludus_sandbox_cocoa_modal_tests COMMAND ludus_sandbox_cocoa_modal_tests)
+        set_tests_properties(ludus_sandbox_cocoa_modal_tests PROPERTIES TIMEOUT 15)
     endif()
     add_test(NAME ludus_sandbox_ui_tests COMMAND ludus_sandbox_ui_tests)
     add_test(NAME ludus_sandbox_ocean_tests COMMAND ludus_sandbox_ocean_tests)

@@ -76,5 +76,7 @@ discards the draft. Both outcomes have corresponding visible text and a short
 native cue.
 
 Run the scripted installed-SDK fixture with CTest's ludus_sandbox_modal_tests.
+On macOS, ludus_sandbox_cocoa_modal_tests also posts real AppKit key events and
+checks a scripted marked candidate in the native field.
 The live procedures and evidence live in
 [Ludus UI validation](https://github.com/The-Ludus-Project/Ludus/blob/develop/docs/architecture/ui-validation.md#u2-modal-input-and-accessibility).
