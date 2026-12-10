@@ -25,7 +25,7 @@
 #include "ui/game_hud.h"
 
 #if defined(__APPLE__) && defined(LUDUS_SANDBOX_WITH_U2_SDK)
-#include "ui/cocoa_modal_hud.h"
+#    include "ui/cocoa_modal_hud.h"
 #endif
 
 #include "ocean/ocean_clock.h"

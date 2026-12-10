@@ -13,9 +13,9 @@
 #include <cmath>
 
 #if defined(LUDUS_SANDBOX_WITH_U2_SDK)
-#include <ludus/foundation/base/borrowed_view.hpp>
+#    include <ludus/foundation/base/borrowed_view.hpp>
 #else
-#include <span>
+#    include <span>
 #endif
 
 namespace ludus::sandbox
