@@ -13,6 +13,17 @@ runs:
         sudo apt-get update -qq
         sudo apt-get install -y -qq git python3 python3-venv ca-certificates \
           clang-18 lld-18 clang-format-18 clang-tidy-18 ccache libwayland-dev wayland-protocols
+        # The pinned Conan xorg/system recipe checks these system packages before
+        # either the native or browser SDK bootstrap builds dependencies.
+        sudo apt-get install -y -qq \
+          libx11-dev libx11-xcb-dev libfontenc-dev libice-dev libsm-dev libxau-dev libxaw7-dev \
+          libxcomposite-dev libxcursor-dev libxdamage-dev libxdmcp-dev libxext-dev libxfixes-dev \
+          libxi-dev libxinerama-dev libxkbfile-dev libxmu-dev libxmuu-dev libxpm-dev libxrandr-dev \
+          libxrender-dev libxres-dev libxss-dev libxt-dev libxtst-dev libxv-dev libxxf86vm-dev \
+          libxcb-glx0-dev libxcb-render0-dev libxcb-render-util0-dev libxcb-xkb-dev libxcb-icccm4-dev \
+          libxcb-image0-dev libxcb-keysyms1-dev libxcb-randr0-dev libxcb-shape0-dev libxcb-sync-dev \
+          libxcb-xfixes0-dev libxcb-xinerama0-dev libxcb-dri2-0-dev libxcb-dri3-dev libxcb-cursor-dev \
+          libxcb-present-dev libxcb-composite0-dev libxcb-ewmh-dev libxcb-res0-dev uuid-dev
     - name: Acquire the pinned Ludus checkout
       shell: bash
       run: |
