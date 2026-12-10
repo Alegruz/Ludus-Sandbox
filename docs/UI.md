@@ -8,8 +8,8 @@ and WebGL 2. The HUD is decoration, so it never captures gameplay gestures.
 
 The browser's labeled status/progress and action controls remain real DOM
 controls for keyboard, screen-reader and touch access. The canvas meters are
-supplementary feedback. Native text and interactive menu controls need the
-engine's later text/quad renderer; this change does not pretend to provide them.
+supplementary feedback. The macOS crew-message modal uses the native controls
+described below.
 
 The Help dialog explains both meter colors. Existing text feedback reports
 docking and terminal state, so the player does not need color alone to progress.
@@ -47,3 +47,36 @@ Vulkan pixels are unverified. CI validates the exact packaged Release payload.
 
 ![Desktop WebGPU HUD](screenshots/ui-desktop.png)
 ![Portrait WebGL 2 HUD at 2x DPI](screenshots/ui-mobile.png)
+
+## Crew-message modal on macOS
+
+Build against an installed Ludus SDK that includes runtime UI U2 and launch
+the native Sandbox. The modal floats over the Ocean scene in the same window.
+Start from **Open crew message**.
+
+- Keyboard. Return opens. Tab and Shift+Tab move between Message, Cancel and
+  Confirm. Escape cancels. Return on Message submits when composition is idle.
+  Page Up and Page Down scroll the instructions while retaining keyboard focus.
+- Controller. D-pad Down from Message reaches Cancel, and Right reaches
+  Confirm. A opens or activates, B cancels and the shoulders scroll. You can
+  switch between keyboard and controller while the modal is open.
+- VoiceOver. Navigate the modal's instructions, Message field and Message
+  actions group. Keep editing is exposed as disabled by default. The editor is
+  an AppKit text view, with its normal text selection and IME behavior.
+- Fixture switches. F2 changes the instruction grouping, F3 removes the
+  opener, and F4 enables Keep editing. With the opener removed, dismissal
+  returns to **Return to game**. Resize the window to exercise overflow.
+
+With a native IME, press Return to accept a marked candidate. The modal stays
+open. Release that key, verify the text, then use a fresh activation to submit.
+The fixture starts with repeated words and a combining accent next to
+mixed-direction text. Edit the second occurrence and verify the first one.
+Confirm reports a pending state followed by a persistent result. Cancel
+discards the draft. Both outcomes have corresponding visible text and a short
+native cue.
+
+Run the scripted installed-SDK fixture with CTest's ludus_sandbox_modal_tests.
+On macOS, ludus_sandbox_cocoa_modal_tests also posts real AppKit key events and
+checks a scripted marked candidate in the native field.
+The live procedures and evidence live in
+[Ludus UI validation](https://github.com/The-Ludus-Project/Ludus/blob/develop/docs/architecture/ui-validation.md#u2-modal-input-and-accessibility).

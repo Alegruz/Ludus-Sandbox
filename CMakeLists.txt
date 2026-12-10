@@ -36,6 +36,22 @@ add_library(ludus_sandbox_ocean STATIC
     src/game/water_field.cpp
     src/game/game_render.cpp
 )
+# Existing releases keep using their pinned SDK. Explicit U2 qualification uses
+# an SDK that exports the new editing API.
+get_target_property(ludus_ui_headers Ludus::Ui HEADER_SET_public_headers)
+set(LUDUS_SANDBOX_HAS_U2 FALSE)
+foreach(header IN LISTS ludus_ui_headers)
+    if(header MATCHES "/ludus/ui/text_edit[.]h$")
+        set(LUDUS_SANDBOX_HAS_U2 TRUE)
+        break()
+    endif()
+endforeach()
+if(LUDUS_SANDBOX_HAS_U2)
+    add_library(ludus_sandbox_modal STATIC src/ui/modal_hud.cpp)
+    target_include_directories(ludus_sandbox_modal PUBLIC src)
+    target_link_libraries(ludus_sandbox_modal PUBLIC Ludus::Ui Ludus::FoundationMath)
+    target_compile_options(ludus_sandbox_modal PRIVATE -Wall -Wextra -Wpedantic -Werror -fno-exceptions)
+endif()
 target_include_directories(ludus_sandbox_ocean PUBLIC src)
 target_compile_features(ludus_sandbox_ocean PUBLIC cxx_std_23)
 # When linked against the SDK, use the engine numeric aliases from the real
@@ -62,6 +78,9 @@ target_link_libraries(LudusSandbox PRIVATE
     Ludus::GraphicsRhi
     Ludus::Ui
 )
+if(LUDUS_SANDBOX_HAS_U2)
+    target_compile_definitions(LudusSandbox PRIVATE LUDUS_SANDBOX_WITH_U2_SDK)
+endif()
 target_compile_options(LudusSandbox PRIVATE -Wall -Wextra -Wpedantic -Werror -fno-exceptions)
 
 # Author-owned Slang ocean shader -> SPIR-V (native) + WGSL and GLSL ES (web) at build time.
@@ -89,6 +108,17 @@ if(EMSCRIPTEN)
     configure_file(web/shell.html index.html COPYONLY)
 else()
     target_sources(LudusSandbox PRIVATE src/main_native.cpp)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND LUDUS_SANDBOX_HAS_U2)
+        enable_language(OBJCXX)
+        add_library(ludus_sandbox_cocoa_modal STATIC src/ui/cocoa_modal_hud.mm)
+        set_target_properties(ludus_sandbox_cocoa_modal PROPERTIES OBJCXX_STANDARD 23
+            OBJCXX_STANDARD_REQUIRED ON OBJCXX_EXTENSIONS OFF)
+        target_compile_options(ludus_sandbox_cocoa_modal PRIVATE
+            -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fobjc-arc -fno-objc-exceptions)
+        target_link_libraries(ludus_sandbox_cocoa_modal PUBLIC ludus_sandbox_modal
+            PRIVATE "-framework AppKit" "-framework GameController")
+        target_link_libraries(LudusSandbox PRIVATE ludus_sandbox_cocoa_modal)
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------
@@ -118,6 +148,22 @@ if(LUDUS_SANDBOX_BUILD_TESTS AND NOT EMSCRIPTEN)
     target_include_directories(ludus_sandbox_ui_tests PRIVATE src)
     target_link_libraries(ludus_sandbox_ui_tests PRIVATE ludus_sandbox_ocean Ludus::Ui)
     target_compile_options(ludus_sandbox_ui_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -fno-exceptions)
+    if(LUDUS_SANDBOX_HAS_U2)
+        add_executable(ludus_sandbox_modal_tests tests/modal_tests.cpp)
+        target_link_libraries(ludus_sandbox_modal_tests PRIVATE ludus_sandbox_modal)
+        target_compile_options(ludus_sandbox_modal_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -fno-exceptions)
+        add_test(NAME ludus_sandbox_modal_tests COMMAND ludus_sandbox_modal_tests)
+    endif()
+    if(TARGET ludus_sandbox_cocoa_modal)
+        add_executable(ludus_sandbox_cocoa_modal_tests tests/cocoa_modal_tests.mm)
+        set_target_properties(ludus_sandbox_cocoa_modal_tests PROPERTIES OBJCXX_STANDARD 23
+            OBJCXX_STANDARD_REQUIRED ON OBJCXX_EXTENSIONS OFF)
+        target_compile_options(ludus_sandbox_cocoa_modal_tests PRIVATE
+            -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fobjc-arc -fno-objc-exceptions)
+        target_link_libraries(ludus_sandbox_cocoa_modal_tests PRIVATE ludus_sandbox_cocoa_modal "-framework AppKit")
+        add_test(NAME ludus_sandbox_cocoa_modal_tests COMMAND ludus_sandbox_cocoa_modal_tests)
+        set_tests_properties(ludus_sandbox_cocoa_modal_tests PROPERTIES TIMEOUT 15)
+    endif()
     add_test(NAME ludus_sandbox_ui_tests COMMAND ludus_sandbox_ui_tests)
     add_test(NAME ludus_sandbox_ocean_tests COMMAND ludus_sandbox_ocean_tests)
     add_test(NAME ludus_sandbox_ripple_tests COMMAND ludus_sandbox_ripple_tests)

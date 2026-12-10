@@ -24,6 +24,10 @@
 #include "game/ripple_game.h"
 #include "ui/game_hud.h"
 
+#if defined(__APPLE__) && defined(LUDUS_SANDBOX_WITH_U2_SDK)
+#    include "ui/cocoa_modal_hud.h"
+#endif
+
 #include "ocean/ocean_clock.h"
 #include "ocean/ocean_settings.h"
 #include "ocean/settings_store.h"
@@ -169,6 +173,9 @@ private:
     bool mGameEnabled = true;
     bool mFocused = true;
     GameHud mHud;
+#if defined(__APPLE__) && defined(LUDUS_SANDBOX_WITH_U2_SDK)
+    CocoaModalHud mModalHud;
+#endif
     bool mSkipDelta = true;
     SceneState mState = SceneState::Stopped;
     rhi::StartupInfo mStartup;
