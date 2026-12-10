@@ -11,7 +11,12 @@
 #include <ludus/foundation/profiling/clock.hpp>
 
 #include <cmath>
+
+#if defined(LUDUS_SANDBOX_WITH_U2_SDK)
+#include <ludus/foundation/base/borrowed_view.hpp>
+#else
 #include <span>
+#endif
 
 namespace ludus::sandbox
 {
@@ -29,6 +34,9 @@ void OceanScene::Shutdown() noexcept
 {
     // Shutdown aborts any open frame and releases all resources, so individual
     // Destroy calls are unnecessary here (see fullscreen-rendering.md step 6).
+#if defined(__APPLE__) && defined(LUDUS_SANDBOX_WITH_U2_SDK)
+    mModalHud.Detach();
+#endif
     rhi::Shutdown();
     mWindow.Reset();
     mVertex = {};
@@ -78,6 +86,9 @@ bool OceanScene::Start(rhi::BackendSelection selection) noexcept
         Fail(SceneState::Failed, rhi::GetStartup().Error);
         return false;
     }
+#if defined(__APPLE__) && defined(LUDUS_SANDBOX_WITH_U2_SDK)
+    mModalHud.Attach(mWindow->GetNativeWindowInfo().CocoaView);
+#endif
     mState = SceneState::Loading;
     mLastTick = profiling::NowTicks();
     return true;
@@ -160,7 +171,11 @@ rhi::FrameStatus OceanScene::RenderFrame(const platform::browser::WindowState& i
     };
     ocean::OceanUniforms uniforms = buildUniforms(width, height);
     const auto uploadBytes = [&uniforms]() noexcept {
+#if defined(LUDUS_SANDBOX_WITH_U2_SDK)
+        return foundation::BorrowedView<const uint8>(reinterpret_cast<const uint8*>(&uniforms), sizeof(uniforms));
+#else
         return std::span<const uint8>(reinterpret_cast<const uint8*>(&uniforms), sizeof(uniforms));
+#endif
     };
     if (!mUniformSeeded)
     {
@@ -230,6 +245,10 @@ SceneState OceanScene::Tick() noexcept
         Shutdown();
         return mState;
     }
+
+#if defined(__APPLE__) && defined(LUDUS_SANDBOX_WITH_U2_SDK)
+    mModalHud.Tick();
+#endif
 
     // Elapsed time with a monotonic nanosecond clock; delta is sanitized by the
     // scene clock (clamped resume, freeze while hidden).
