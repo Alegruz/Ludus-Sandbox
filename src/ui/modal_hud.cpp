@@ -72,7 +72,9 @@ void ModalHud::Publish() noexcept
 {
     const float32 width = Clamp(mViewport.Width, 1.0F, 520.0F);
     const float32 y = 52;
-    const float32 height = Max(1.0F, Min(360.0F, mViewport.Height - y - 8));
+    // The group label takes the first 24 pixels of Message actions; the buttons start below it.
+    constexpr float32 contentHeight = 378;
+    const float32 height = Max(1.0F, Min(contentHeight, mViewport.Height - y - 8));
     const float32 contentWidth = Max(1.0F, width - 32);
     const float32 buttonWidth = Max(1.0F, (contentWidth - 8) / 2);
     const float32 x = Max(0.0F, (mViewport.Width - width) / 2);
@@ -90,16 +92,16 @@ void ModalHud::Publish() noexcept
                     dialogIndex),
         MakeElement(SECOND_INSTRUCTION, Role::Text, BEFORE_ACTION, {16, 112, contentWidth, 76}, dialogIndex),
         MakeElement(MESSAGE, Role::TextField, "Message", {16, 190, contentWidth, 44}, dialogIndex),
-        MakeElement(ACTIONS, Role::Group, "Message actions", {16, 246, contentWidth, 100}, dialogIndex),
-        MakeElement(UNAVAILABLE, Role::Button, "Keep editing", {0, 12, buttonWidth, 32}, actionsIndex),
-        MakeElement(CANCEL, Role::Button, "Cancel", {0, 56, buttonWidth, 32}, actionsIndex),
-        MakeElement(CONFIRM, Role::Button, "Confirm", {buttonWidth + 8, 56, buttonWidth, 32}, actionsIndex),
+        MakeElement(ACTIONS, Role::Group, "Message actions", {16, 246, contentWidth, 116}, dialogIndex),
+        MakeElement(UNAVAILABLE, Role::Button, "Keep editing", {0, 28, buttonWidth, 32}, actionsIndex),
+        MakeElement(CANCEL, Role::Button, "Cancel", {0, 72, buttonWidth, 32}, actionsIndex),
+        MakeElement(CONFIRM, Role::Button, "Confirm", {buttonWidth + 8, 72, buttonWidth, 32}, actionsIndex),
         MakeElement(OUTCOME, Role::Status, "Message status", {12, 52, contentWidth, 28}),
         MakeElement(SEPARATOR, Role::Decoration, {}, {16, 240, contentWidth, 1}, dialogIndex),
     };
     elements[0].Visible = mHasOpener;
     elements[dialogIndex].Visible = mIsOpen;
-    elements[dialogIndex].ScrollMaximum = Max(0.0F, 362 - height);
+    elements[dialogIndex].ScrollMaximum = Max(0.0F, contentHeight - height);
     mScroll = Min(mScroll, elements[dialogIndex].ScrollMaximum);
     elements[dialogIndex].ScrollOffset = mScroll;
     elements[4].Visible = mHasGroups;
